@@ -1,0 +1,46 @@
+= aerospace-split-monitor(1)
+include::util/man-attributes.adoc[]
+:manname: aerospace-split-monitor
+// tag::purpose[]
+:manpurpose: Split the focused monitor into two virtual monitors
+// end::purpose[]
+
+// =========================================================== Synopsis
+== Synopsis
+[verse]
+// tag::synopsis[]
+aerospace split-monitor [-h|--help] [--ratio <percent>] [--fail-if-noop] (horizontal|vertical|off)
+
+// end::synopsis[]
+
+// =========================================================== Description
+== Description
+
+// tag::body[]
+{manpurpose}.
+Each virtual monitor behaves as an ordinary monitor.
+
+`horizontal` splits the physical display of the focused monitor into left and right regions.
+`vertical` splits it into top and bottom regions.
+If the display is already split, the command changes the orientation and keeps the ratio unless `--ratio` is given.
+`off` merges the regions back into one monitor.
+
+All workspaces of the display stay assigned to the first region (left or top), which keeps showing the focused workspace.
+The second region shows an empty workspace.
+When the regions are merged, workspaces of the second region are assigned to the merged monitor.
+
+The split state is not persisted and is lost when AeroSpace restarts.
+
+// =========================================================== Options
+include::util/conditional-options-header.adoc[]
+
+-h, --help:: Print help
+--ratio <percent>:: Share of the first region (left or top) in percent, from 10 to 90.
+Defaults to the ratio of the current split, or 50 when the display isn't split.
+Incompatible with `off`.
+--fail-if-noop:: Exit with non-zero exit code if the split state doesn't change.
+
+// end::body[]
+
+// =========================================================== Footer
+include::util/man-footer.adoc[]

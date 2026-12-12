@@ -76,6 +76,8 @@ extension CmdArgs {
                 command = RunCallbackCommand(args: self as! RunCallbackCmdArgs)
             case .split:
                 command = SplitCommand(args: self as! SplitCmdArgs)
+            case .splitMonitor:
+                command = SplitMonitorCommand(args: self as! SplitMonitorCmdArgs)
             case .subscribe:
                 return .failure("subscribe is not supported in the eval", EXIT_CODE_TWO)
             case .summonWorkspace:

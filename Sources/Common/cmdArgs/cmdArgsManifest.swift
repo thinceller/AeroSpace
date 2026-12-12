@@ -38,6 +38,7 @@ public enum CmdKind: String, CaseIterable, Equatable, Sendable {
     case resize
     case runCallback = "run-callback"
     case split
+    case splitMonitor = "split-monitor"
     case subscribe
     case summonWorkspace = "summon-workspace"
     case swap
@@ -130,6 +131,8 @@ func initSubcommands() -> [String: any SubCommandParserProtocol] {
                 result[kind.rawValue] = SubCommandParser(parseRunCallbackCmdArgs)
             case .split:
                 result[kind.rawValue] = SubCommandParser(parseSplitCmdArgs)
+            case .splitMonitor:
+                result[kind.rawValue] = SubCommandParser(parseSplitMonitorCmdArgs)
             case .subscribe:
                 result[kind.rawValue] = SubCommandParser(parseSubscribeCmdArgs)
             case .summonWorkspace:

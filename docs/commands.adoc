@@ -252,6 +252,13 @@ include::aerospace-split.adoc[tags=synopsis]
 include::aerospace-split.adoc[tags=purpose]
 include::aerospace-split.adoc[tags=body]
 
+== split-monitor
+----
+include::aerospace-split-monitor.adoc[tags=synopsis]
+----
+include::aerospace-split-monitor.adoc[tags=purpose]
+include::aerospace-split-monitor.adoc[tags=body]
+
 == subscribe
 ----
 include::aerospace-subscribe.adoc[tags=synopsis]
