@@ -155,20 +155,15 @@ final class MacWindow: Window {
                 }
             }
         }
-        let p: Point
-        switch corner {
-            case .bottomLeftCorner:
-                guard let s = try await getAxSize(.cancellable) else { fallthrough }
-                // Zoom will jump off if you do one pixel offset https://github.com/nikitabobko/AeroSpace/issues/527
-                // todo this ad hoc won't be necessary once I implement optimization suggested by Zalim
-                let onePixelOffset = macApp.appId == .zoom ? .zero : Point(x: 1, y: -1)
-                p = nodeMonitorInfo.visibleRect.bottomLeftCorner + onePixelOffset + Point(x: -s.width, y: 0)
-            case .bottomRightCorner:
-                // Zoom will jump off if you do one pixel offset https://github.com/nikitabobko/AeroSpace/issues/527
-                // todo this ad hoc won't be necessary once I implement optimization suggested by Zalim
-                let onePixelOffset = macApp.appId == .zoom ? .zero : Point(x: 1, y: 1)
-                p = nodeMonitorInfo.visibleRect.bottomRightCorner - onePixelOffset
-        }
+        let windowSize = corner == .bottomLeftCorner ? try await getAxSize(.cancellable) : nil
+        // Zoom will jump off if you do one pixel offset https://github.com/nikitabobko/AeroSpace/issues/527
+        // todo this ad hoc won't be necessary once I implement optimization suggested by Zalim
+        let p = hideCornerPoint(
+            corner,
+            physicalVisibleRect: nodeMonitorInfo.physicalVisibleRect,
+            windowSize: windowSize,
+            onePixelOffset: macApp.appId != .zoom,
+        )
         setAxFrame(p, nil)
     }
 
@@ -214,6 +209,18 @@ final class MacWindow: Window {
 
     override func getAxRect(_ cm: CancellationMode) async throws -> Rect? {
         try await macApp.getAxRect(windowId, cm)
+    }
+}
+
+func hideCornerPoint(_ corner: OptimalHideCorner, physicalVisibleRect: Rect, windowSize: CGSize?, onePixelOffset: Bool) -> Point {
+    switch corner {
+        case .bottomLeftCorner:
+            guard let s = windowSize else { fallthrough }
+            let offset = onePixelOffset ? Point(x: 1, y: -1) : .zero
+            return physicalVisibleRect.bottomLeftCorner + offset + Point(x: -s.width, y: 0)
+        case .bottomRightCorner:
+            let offset = onePixelOffset ? Point(x: 1, y: 1) : .zero
+            return physicalVisibleRect.bottomRightCorner - offset
     }
 }
 

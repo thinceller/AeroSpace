@@ -161,9 +161,9 @@ private func layoutWorkspaces() async throws {
         }
         return
     }
-    let monitors = globalUnsortedMonitorInfos
+    let physicalMonitors = physicalUnsortedMonitorInfos
     var monitorToOptimalHideCorner: [Point: OptimalHideCorner] = [:]
-    for monitor in monitors {
+    for monitor in physicalMonitors {
         let xOff = monitor.width * 0.1
         let yOff = monitor.height * 0.1
         // brc = bottomRightCorner
@@ -180,15 +180,15 @@ private func layoutWorkspaces() async throws {
         let important = 10
 
         let corner: OptimalHideCorner =
-            monitors.sumOfInt { contains($0, blc1) + contains($0, blc2) + important * contains($0, blc3) } <
-            monitors.sumOfInt { contains($0, brc1) + contains($0, brc2) + important * contains($0, brc3) }
+            physicalMonitors.sumOfInt { contains($0, blc1) + contains($0, blc2) + important * contains($0, blc3) } <
+            physicalMonitors.sumOfInt { contains($0, brc1) + contains($0, brc2) + important * contains($0, brc3) }
             ? .bottomLeftCorner
             : .bottomRightCorner
         monitorToOptimalHideCorner[monitor.rect.topLeftCorner] = corner
     }
 
     // to reduce flicker, first unhide visible workspaces, then hide invisible ones
-    for monitor in monitors {
+    for monitor in globalUnsortedMonitorInfos {
         let workspace = monitor.visibleWorkspace
         workspace.allLeafWindowsRecursive.forEach { ($0 as! MacWindow).unhideFromCorner() } // todo as!
         try await workspace.layoutWorkspace()
@@ -199,7 +199,7 @@ private func layoutWorkspaces() async throws {
         // todo: drop this hotfix after we linearize all sessions
         guard let monitorInfo = workspace.nodeMonitorInfo else { continue }
 
-        let corner = monitorToOptimalHideCorner[monitorInfo.rect.topLeftCorner] ?? .bottomRightCorner
+        let corner = monitorToOptimalHideCorner[monitorInfo.physicalRect.topLeftCorner] ?? .bottomRightCorner
         for window in workspace.allLeafWindowsRecursive {
             try await (window as! MacWindow).hideInCorner(corner) // todo as!
         }
