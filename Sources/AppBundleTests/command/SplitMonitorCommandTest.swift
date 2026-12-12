@@ -59,10 +59,60 @@ struct SplitMonitorCommandTest {
     }
 
     @Test func testOrientationChangeKeepsRatio() async {
+        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
+        assertEquals(await run("workspace a"), 0)
+        assertEquals(await run("workspace b"), 0)
         assertEquals(await run("split-monitor --ratio 70 horizontal"), 0)
         assertEquals(monitorSplits[Point(x: 0, y: 0)], MonitorSplit(orientation: .horizontal, ratio: 0.7))
+        assertEquals(await run("move-workspace-to-monitor right"), 0)
+        assertEquals(visibleName(at: Point(x: 0, y: 0)), "a")
+        assertEquals(visibleName(at: Point(x: 1344, y: 0)), "b")
+
         assertEquals(await run("split-monitor vertical"), 0)
         assertEquals(monitorSplits[Point(x: 0, y: 0)], MonitorSplit(orientation: .vertical, ratio: 0.7))
+        assertTrue(Workspace.get(byName: "a").isVisible)
+        assertTrue(Workspace.get(byName: "b").isVisible)
+        assertEquals(globalFocus.workspace.name, "b")
+    }
+
+    @Test func testIdenticalSplitIsNoop() async {
+        assertEquals(await run("split-monitor horizontal"), 0)
+        let splits = monitorSplits
+        assertEquals(await run("split-monitor --fail-if-noop horizontal"), BinaryExitCode.fail.rawValue)
+        assertEquals(await run("split-monitor --fail-if-noop --ratio 50 horizontal"), BinaryExitCode.fail.rawValue)
+        assertEquals(monitorSplits, splits)
+    }
+
+    @Test func testOffFromFirstRegion() async {
+        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
+        assertEquals(await run("workspace b"), 0)
+        assertEquals(await run("split-monitor horizontal"), 0)
+        assertEquals(await run("move-workspace-to-monitor right"), 0)
+        assertEquals(await run("focus-monitor left"), 0)
+        assertEquals(await run("workspace a"), 0)
+        assertEquals(visibleName(at: Point(x: 0, y: 0)), "a")
+        assertEquals(visibleName(at: Point(x: 960, y: 0)), "b")
+
+        assertEquals(await run("split-monitor off"), 0)
+        assertEquals(globalUnsortedMonitorInfos.count, 1)
+        assertTrue(Workspace.get(byName: "a").isVisible)
+        assertEquals(globalFocus.workspace.name, "a")
+        assertFalse(Workspace.get(byName: "b").isVisible)
+        assertEquals(Workspace.get(byName: "b").workspaceMonitorInfo.rect.topLeftCorner, Point(x: 0, y: 0))
+    }
+
+    @Test func testForceAssignmentToNewRegionKeepsFocusedWorkspaceVisible() async {
+        config.workspaceToMonitorForceAssignment = ["9": [.sequenceNumber(2), .sequenceNumber(1)]]
+        TestWindow.new(id: 1, parent: Workspace.get(byName: "9").rootTilingContainer)
+        assertEquals(await run("workspace 9"), 0)
+
+        assertEquals(await run("split-monitor horizontal"), 0)
+        assertEquals(globalUnsortedMonitorInfos.count, 2)
+        assertEquals(visibleName(at: Point(x: 960, y: 0)), "9")
+        assertNotEquals(visibleName(at: Point(x: 0, y: 0)), "9")
+        assertEquals(globalFocus.workspace.name, "9")
     }
 
     @Test func testFailIfNoop() async {

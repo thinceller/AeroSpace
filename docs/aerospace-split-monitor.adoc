@@ -25,9 +25,10 @@ Each virtual monitor behaves as an ordinary monitor.
 If the display is already split, the command changes the orientation and keeps the ratio unless `--ratio` is given.
 `off` merges the regions back into one monitor.
 
-All workspaces of the display stay assigned to the first region (left or top), which keeps showing the focused workspace.
+Splitting an unsplit monitor keeps all its workspaces assigned to the first region (left or top), which keeps showing its visible workspace.
 The second region shows an empty workspace.
-When the regions are merged, workspaces of the second region are assigned to the merged monitor.
+Changing the orientation or the ratio of an already split monitor keeps the workspaces of each region.
+`off` assigns the workspaces of both regions to the merged monitor and keeps the focused workspace visible if it was visible.
 
 The split state is not persisted and is lost when AeroSpace restarts.
 

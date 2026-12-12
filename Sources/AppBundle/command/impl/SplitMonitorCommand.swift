@@ -23,8 +23,14 @@ struct SplitMonitorCommand: Command {
         }
         monitorSplits[key] = newSplit
         rearrangeMonitorsAfterSplitChange()
+        Workspace.forceAssignWorkspaces()
         if wasVisible {
-            return .from(bool: workspace.workspaceMonitorInfo.setVisibleWorkspace(workspace))
+            let monitor = workspace.workspaceMonitorInfo
+            if !monitor.setVisibleWorkspace(workspace) {
+                return .fail(io.err(
+                    "Can't keep workspace '\(workspace.name)' visible on monitor '\(monitor.name)'. workspace-to-monitor-force-assignment doesn't allow it",
+                ))
+            }
         }
         return .succ
     }
