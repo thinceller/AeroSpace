@@ -23,7 +23,15 @@ final class Monitor: TreeNode, NonLeafTreeNodeObject {
     @MainActor static var all: [Monitor] { Array(pointToMonitor.values) }
 }
 
+/// Forces monitor tree nodes to match globalUnsortedMonitorInfos. Call after mutating monitorSplits
+@MainActor func rearrangeMonitorsAfterSplitChange() {
+    rearrangeMonitors()
+}
+
 @MainActor private func rearrangeMonitors() {
+    let physicalPoints = Set(physicalUnsortedMonitorInfos.map { $0.rect.topLeftCorner })
+    monitorSplits = monitorSplits.filter { physicalPoints.contains($0.key) }
+
     var newMonitorPoints = globalUnsortedMonitorInfos.grouped(by: { $0.rect.topLeftCorner }).mapValues { $0.singleOrNil().orDie() }
 
     var oldPointToMonitor = pointToMonitor
@@ -53,6 +61,7 @@ final class Monitor: TreeNode, NonLeafTreeNodeObject {
     let mainMonitor = pointToMonitor[Point(x: 0, y: 0)] ?? pointToMonitor.first?.value
     while monitors.count > monitorInfos.count, let mainMonitor {
         let monitor = monitors.removeLast()
+        let destination = pointToMonitor.values.first { $0.info.physicalRect.topLeftCorner == monitor.info.physicalRect.topLeftCorner } ?? mainMonitor
         for child in monitor.children {
             switch child.nodeCases {
                 case .floatingWindowsContainer,
@@ -66,7 +75,7 @@ final class Monitor: TreeNode, NonLeafTreeNodeObject {
                      .workspace: illegalChildParentRelation(child: child, parent: monitor)
                 case .workspacesContainer(let it):
                     for workspace in it.children {
-                        workspace.bind(to: mainMonitor.getWorkspacesContainerOrCreate(), adaptiveWeight: 1, index: INDEX_BIND_LAST)
+                        workspace.bind(to: destination.getWorkspacesContainerOrCreate(), adaptiveWeight: 1, index: INDEX_BIND_LAST)
                     }
             }
         }

@@ -47,7 +47,7 @@ struct SerializedGloballyTrait: SuiteTrait, TestTrait, TestScoping {
 func setUpWorkspacesForTests() {
     monitorSplits = [:]
     unsafe testPhysicalMonitorInfos = [newTestMonitorInfo(name: "Test Monitor", rect: Rect(topLeftX: 0, topLeftY: 0, width: 1920, height: 1080), isMain: true)]
-    gcMonitors()
+    rearrangeMonitorsAfterSplitChange()
 
     config = defaultConfig
     configUrl = defaultConfigUrl
