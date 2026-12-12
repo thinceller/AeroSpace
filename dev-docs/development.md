@@ -27,7 +27,8 @@ If you struggle to build AeroSpace locally, you can also refer to [builds in Git
 ### Nix alternative
 
 If you use Nix, `flake.nix` provides bash 5, Ruby 3.x, Rust, fish and git, so you can skip steps 3 and 4.
-Xcode and swiftly still come from the host (swiftly isn't packaged in nixpkgs). After `brew install swiftly`, run `swiftly init` and `swiftly install` once.
+Xcode and swiftly still come from the host (swiftly isn't packaged in nixpkgs). After `brew install swiftly`, run `swiftly init` and `swiftly install` once
+(if Homebrew isn't on your `PATH`, call them by full path, e.g. `/opt/homebrew/bin/swiftly`, or run them inside `nix develop`).
 
 Run any entry point script inside the dev shell. Homebrew doesn't need to be on your `PATH`, the dev shell appends it:
 

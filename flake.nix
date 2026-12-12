@@ -31,7 +31,9 @@
             # Xcode and the swiftly toolchain must come from the host. Nix's SDK variables break xcodebuild.
             # swiftly isn't packaged in nixpkgs, and install-from-sources.sh needs brew, so Homebrew goes last on PATH.
             shellHook = ''
-              unset DEVELOPER_DIR SDKROOT MACOSX_DEPLOYMENT_TARGET
+              case "''${DEVELOPER_DIR:-}" in /nix/store/*) unset DEVELOPER_DIR ;; esac
+              case "''${SDKROOT:-}" in /nix/store/*) unset SDKROOT ;; esac
+              unset MACOSX_DEPLOYMENT_TARGET
               for dir in /opt/homebrew/bin /usr/local/bin; do
                 if test -x "$dir/brew"; then PATH="$PATH:$dir"; fi
               done
