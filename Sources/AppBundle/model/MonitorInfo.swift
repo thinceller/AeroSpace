@@ -109,15 +109,16 @@ private let testMonitorInfo = MonitorInfoImpl(
     physicalVisibleRect: testMonitorInfoRect,
 )
 
-func newTestMonitorInfo(name: String, rect: Rect, isMain: Bool) -> MonitorInfo {
-    MonitorInfoImpl(
+func newTestMonitorInfo(name: String, rect: Rect, visibleRect: Rect? = nil, isMain: Bool) -> MonitorInfo {
+    let visibleRect = visibleRect ?? rect
+    return MonitorInfoImpl(
         monitorAppKitNsScreenScreensId: 1,
         name: name,
         rect: rect,
-        visibleRect: rect,
+        visibleRect: visibleRect,
         isMain: isMain,
         physicalRect: rect,
-        physicalVisibleRect: rect,
+        physicalVisibleRect: visibleRect,
     )
 }
 

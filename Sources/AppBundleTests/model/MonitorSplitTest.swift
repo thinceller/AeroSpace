@@ -10,7 +10,8 @@ struct MonitorSplitTest {
 
     @Test func testNoSplit() {
         let monitor = globalUnsortedMonitorInfos.singleOrNil().orDie()
-        assertRect(monitor.rect, monitor.physicalRect.topLeftX, monitor.physicalRect.topLeftY, monitor.physicalRect.width, monitor.physicalRect.height)
+        assertRect(monitor.rect, 0, 0, 1920, 1080)
+        assertRect(monitor.visibleRect, 0, 0, 1920, 1080)
         assertEquals(monitor.name, "Test Monitor")
     }
 
@@ -30,6 +31,52 @@ struct MonitorSplitTest {
         assertEquals(monitors.count, 2)
         assertRect(monitors[0].rect, 0, 0, 1920, 648)
         assertRect(monitors[1].rect, 0, 648, 1920, 432)
+    }
+
+    @Test func testVerticalSplitBoundaryOnVisibleRect() {
+        unsafe testPhysicalMonitorInfos = [
+            newTestMonitorInfo(
+                name: "Main",
+                rect: Rect(topLeftX: 0, topLeftY: 0, width: 1920, height: 1080),
+                visibleRect: Rect(topLeftX: 0, topLeftY: 25, width: 1920, height: 1000),
+                isMain: true,
+            ),
+        ]
+        monitorSplits[Point(x: 0, y: 0)] = MonitorSplit(orientation: .vertical, ratio: 0.5)
+        let monitors = globalSortedMonitorInfos
+        assertEquals(monitors.count, 2)
+        assertRect(monitors[0].rect, 0, 0, 1920, 525)
+        assertRect(monitors[0].visibleRect, 0, 25, 1920, 500)
+        assertRect(monitors[1].rect, 0, 525, 1920, 555)
+        assertRect(monitors[1].visibleRect, 0, 525, 1920, 500)
+        for monitor in monitors {
+            assertRect(monitor.physicalRect, 0, 0, 1920, 1080)
+            assertRect(monitor.physicalVisibleRect, 0, 25, 1920, 1000)
+        }
+    }
+
+    @Test func testHorizontalSplitOfMonitorAtNegativeOrigin() {
+        unsafe testPhysicalMonitorInfos = [
+            newTestMonitorInfo(name: "Main", rect: Rect(topLeftX: 0, topLeftY: 0, width: 1920, height: 1080), isMain: true),
+            newTestMonitorInfo(name: "Second", rect: Rect(topLeftX: -1920, topLeftY: -200, width: 1920, height: 1080), isMain: false),
+        ]
+        monitorSplits[Point(x: -1920, y: -200)] = MonitorSplit(orientation: .horizontal, ratio: 0.5)
+        let regions = globalSortedMonitorInfos.filter { $0.physicalRect.topLeftCorner == Point(x: -1920, y: -200) }
+        assertEquals(regions.count, 2)
+        assertRect(regions[0].rect, -1920, -200, 960, 1080)
+        assertRect(regions[1].rect, -960, -200, 960, 1080)
+    }
+
+    @Test func testHorizontalSplitRoundsFractionalBoundary() {
+        unsafe testPhysicalMonitorInfos = [
+            newTestMonitorInfo(name: "Main", rect: Rect(topLeftX: 0, topLeftY: 0, width: 1921, height: 1080), isMain: true),
+        ]
+        monitorSplits[Point(x: 0, y: 0)] = MonitorSplit(orientation: .horizontal, ratio: 0.5)
+        let monitors = globalSortedMonitorInfos
+        assertEquals(monitors.count, 2)
+        assertEquals(monitors[0].rect.width + monitors[1].rect.width, 1921)
+        assertEquals(monitors[1].rect.topLeftX, monitors[0].rect.width)
+        assertEquals(monitors[1].rect.topLeftX, monitors[1].rect.topLeftX.rounded())
     }
 
     @Test func testMonitorIdWithSecondPhysicalMonitorSplit() {
