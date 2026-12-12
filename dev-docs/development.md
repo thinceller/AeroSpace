@@ -24,6 +24,18 @@ If you struggle to build AeroSpace locally, you can also refer to [builds in Git
     -   `rbenv install 3.3.4` (or whatever 3.x version)
     -   Install asciidoctor using Ruby `bundler`. `cd AeroSpace && bundler install`
 
+### Nix alternative
+
+If you use Nix, `flake.nix` provides bash 5, Ruby 3.x, Rust, fish and git, so you can skip steps 3 and 4.
+Xcode and swiftly still come from the host (swiftly isn't packaged in nixpkgs). After `brew install swiftly`, run `swiftly init` and `swiftly install` once.
+
+Run any entry point script inside the dev shell. Homebrew doesn't need to be on your `PATH`, the dev shell appends it:
+
+```
+nix develop --command ./build-release.sh
+nix develop --command ./install-from-sources.sh
+```
+
 ## 2. Create codesign certificate
 
 If you want to run AeroSpace as App Bundle (AeroSpace.app) you need to create self-signed certificate that will be used to codesign AeroSpace.
