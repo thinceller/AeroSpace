@@ -1,7 +1,7 @@
 import AppKit
 import Common
 
-enum MonitorSplitOrientation: String, Sendable { case horizontal, vertical }
+enum MonitorSplitOrientation: Sendable { case horizontal, vertical }
 
 struct MonitorSplit: Equatable, Sendable {
     let orientation: MonitorSplitOrientation

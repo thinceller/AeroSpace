@@ -42,9 +42,10 @@ struct MonitorRearrangeTest {
         assertEquals(before.workspaceMonitorInfo.rect.topLeftX, 1152)
     }
 
-    @Test func testStaleSplitIsPruned() {
+    @Test func testSplitOfAbsentMonitorIsKeptAndIgnored() {
         monitorSplits[Point(x: 5000, y: 0)] = MonitorSplit(orientation: .horizontal, ratio: 0.5)
         rearrangeMonitorsAfterSplitChange()
-        assertNil(monitorSplits[Point(x: 5000, y: 0)])
+        assertEquals(globalUnsortedMonitorInfos.count, 1)
+        assertNotNil(monitorSplits[Point(x: 5000, y: 0)])
     }
 }

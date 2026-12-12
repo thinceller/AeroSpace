@@ -29,9 +29,6 @@ final class Monitor: TreeNode, NonLeafTreeNodeObject {
 }
 
 @MainActor private func rearrangeMonitors() {
-    let physicalPoints = Set(physicalUnsortedMonitorInfos.map { $0.rect.topLeftCorner })
-    monitorSplits = monitorSplits.filter { physicalPoints.contains($0.key) }
-
     var newMonitorPoints = globalUnsortedMonitorInfos.grouped(by: { $0.rect.topLeftCorner }).mapValues { $0.singleOrNil().orDie() }
 
     var oldPointToMonitor = pointToMonitor

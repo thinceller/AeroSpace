@@ -811,6 +811,7 @@ and every monitor command and per-monitor setting addresses them. Consequences:
 * Outer gaps apply to each region, so the gap at the boundary between the regions is doubled
 
 `secondary` is the exception: it still means the non-main physical display when exactly two displays are connected.
+If that display is itself split, `secondary` addresses its first region.
 
 As everywhere in AeroSpace, an empty invisible workspace that is not listed in `persistent-workspaces` is garbage collected, so it forgets which region it was moved to.
 A workspace with windows, or a persistent one, keeps its region.
@@ -819,7 +820,9 @@ Limitations:
 
 * Split state is not persisted across AeroSpace restarts
 * macOS native fullscreen covers the whole display, not a region
-* A split is tied to the position of the display. If the main display changes (lid closed, another display set as main), the split applies to whichever display is now at that position
+* A split belongs to the position of the display, not to the display itself.
+It is kept while AeroSpace runs, even if the display is disconnected, and applies again to whatever display is at that position.
+If the main display changes (lid closed, another display set as main), the split applies to whichever display is now at that position
 
 == Dialog heuristics
 
