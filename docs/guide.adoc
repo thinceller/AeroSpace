@@ -808,7 +808,7 @@ and every monitor command and per-monitor setting addresses them. Consequences:
 * `main` is the first region of the main display
 * A name pattern matches the first region it finds, so per-monitor gaps written for `main` or for a display name apply to region `[1]` only, and regexes anchored at the end of the name (`$`) no longer match
 * Both regions report the same `monitor-appkit-nsscreen-screens-id`
-* Outer gaps apply to each region, so the gap at the boundary between the regions is doubled
+* Outer gaps apply only on the edges of the physical display. The space between the two regions is the inner gap (`gaps.inner.horizontal` for a left/right split, `gaps.inner.vertical` for a top/bottom split)
 
 `secondary` is the exception: it still means the non-main physical display when exactly two displays are connected.
 If that display is itself split, `secondary` addresses its first region.
