@@ -7,6 +7,8 @@ private struct MonitorInfoImpl {
     let rect: Rect
     let visibleRect: Rect
     let isMain: Bool
+    let physicalRect: Rect
+    let physicalVisibleRect: Rect
 }
 
 extension MonitorInfoImpl: MonitorInfo {
@@ -24,6 +26,10 @@ protocol MonitorInfo: AeroAny {
     var width: CGFloat { get }
     var height: CGFloat { get }
     var isMain: Bool { get }
+    /// rect of the physical monitor this monitor belongs to. Equals rect when not split
+    var physicalRect: Rect { get }
+    /// visibleRect of the physical monitor this monitor belongs to. Equals visibleRect when not split
+    var physicalVisibleRect: Rect { get }
 }
 
 final class LazyMonitorInfo: MonitorInfo {
@@ -52,6 +58,9 @@ final class LazyMonitorInfo: MonitorInfo {
     var visibleRect: Rect {
         _visibleRect ?? screen.visibleRect.also { _visibleRect = $0 }
     }
+
+    var physicalRect: Rect { rect }
+    var physicalVisibleRect: Rect { visibleRect }
 }
 
 // Note to myself: Don't use NSScreen.main, it's garbage
@@ -60,12 +69,16 @@ final class LazyMonitorInfo: MonitorInfo {
 //    kAXFocusedWindowChangedNotification callbacks.
 extension NSScreen {
     fileprivate func toMonitorInfo(monitorAppKitNsScreenScreensId: Int) -> MonitorInfo {
-        MonitorInfoImpl(
+        let rect = rect
+        let visibleRect = visibleRect
+        return MonitorInfoImpl(
             monitorAppKitNsScreenScreensId: monitorAppKitNsScreenScreensId,
             name: localizedName,
             rect: rect,
             visibleRect: visibleRect,
             isMain: isMainScreen,
+            physicalRect: rect,
+            physicalVisibleRect: visibleRect,
         )
     }
 
@@ -92,10 +105,27 @@ private let testMonitorInfo = MonitorInfoImpl(
     rect: testMonitorInfoRect,
     visibleRect: testMonitorInfoRect,
     isMain: true,
+    physicalRect: testMonitorInfoRect,
+    physicalVisibleRect: testMonitorInfoRect,
 )
 
-var mainMonitorInfo: MonitorInfo {
-    if isUnitTest { return testMonitorInfo }
+func newTestMonitorInfo(name: String, rect: Rect, isMain: Bool) -> MonitorInfo {
+    MonitorInfoImpl(
+        monitorAppKitNsScreenScreensId: 1,
+        name: name,
+        rect: rect,
+        visibleRect: rect,
+        isMain: isMain,
+        physicalRect: rect,
+        physicalVisibleRect: rect,
+    )
+}
+
+/// Test-only source of physical monitors. Used instead of NSScreen when isUnitTest
+nonisolated(unsafe) var testPhysicalMonitorInfos: [MonitorInfo] = [testMonitorInfo]
+
+var physicalMainMonitorInfo: MonitorInfo {
+    if isUnitTest { return unsafe testPhysicalMonitorInfos.first(where: \.isMain).orDie() }
     let screens = NSScreen.screens
     // Fallback: If main screen can't be found (e.g., during display reconfiguration),
     // return screens.first or testMonitor to avoid crash
@@ -104,12 +134,74 @@ var mainMonitorInfo: MonitorInfo {
     return LazyMonitorInfo(monitorAppKitNsScreenScreensId: screen.index + 1, isMain: true, screen.value)
 }
 
-var globalUnsortedMonitorInfos: [MonitorInfo] {
+var physicalUnsortedMonitorInfos: [MonitorInfo] {
     isUnitTest
-        ? [testMonitorInfo]
+        ? unsafe testPhysicalMonitorInfos
         : NSScreen.screens.enumerated().map { $0.element.toMonitorInfo(monitorAppKitNsScreenScreensId: $0.offset + 1) }
 }
 
-var globalSortedMonitorInfos: [MonitorInfo] {
+@MainActor var mainMonitorInfo: MonitorInfo {
+    let physical = physicalMainMonitorInfo
+    return monitorSplits[physical.rect.topLeftCorner].map { splitIntoRegions(physical, $0)[0] } ?? physical
+}
+
+@MainActor var globalUnsortedMonitorInfos: [MonitorInfo] {
+    physicalUnsortedMonitorInfos.flatMap { physical in
+        monitorSplits[physical.rect.topLeftCorner].map { splitIntoRegions(physical, $0) } ?? [physical]
+    }
+}
+
+@MainActor var globalSortedMonitorInfos: [MonitorInfo] {
     globalUnsortedMonitorInfos.sortedBy([\.rect.minX, \.rect.minY])
+}
+
+private func splitIntoRegions(_ physical: MonitorInfo, _ split: MonitorSplit) -> [MonitorInfo] {
+    let rect = physical.rect
+    let visibleRect = physical.visibleRect
+    let (firstRect, secondRect, firstVisibleRect, secondVisibleRect): (Rect, Rect, Rect, Rect)
+    switch split.orientation {
+        case .horizontal:
+            let x = (visibleRect.minX + visibleRect.width * split.ratio).rounded()
+            (firstRect, secondRect) = rect.cut(atX: x)
+            (firstVisibleRect, secondVisibleRect) = visibleRect.cut(atX: x)
+        case .vertical:
+            let y = (visibleRect.minY + visibleRect.height * split.ratio).rounded()
+            (firstRect, secondRect) = rect.cut(atY: y)
+            (firstVisibleRect, secondVisibleRect) = visibleRect.cut(atY: y)
+    }
+    let first = MonitorInfoImpl(
+        monitorAppKitNsScreenScreensId: physical.monitorAppKitNsScreenScreensId,
+        name: "\(physical.name) [1]",
+        rect: firstRect,
+        visibleRect: firstVisibleRect,
+        isMain: physical.isMain,
+        physicalRect: rect,
+        physicalVisibleRect: visibleRect,
+    )
+    let second = MonitorInfoImpl(
+        monitorAppKitNsScreenScreensId: physical.monitorAppKitNsScreenScreensId,
+        name: "\(physical.name) [2]",
+        rect: secondRect,
+        visibleRect: secondVisibleRect,
+        isMain: false,
+        physicalRect: rect,
+        physicalVisibleRect: visibleRect,
+    )
+    return [first, second]
+}
+
+extension Rect {
+    fileprivate func cut(atX x: CGFloat) -> (Rect, Rect) {
+        (
+            Rect(topLeftX: minX, topLeftY: minY, width: x - minX, height: height),
+            Rect(topLeftX: x, topLeftY: minY, width: maxX - x, height: height),
+        )
+    }
+
+    fileprivate func cut(atY y: CGFloat) -> (Rect, Rect) {
+        (
+            Rect(topLeftX: minX, topLeftY: minY, width: width, height: y - minY),
+            Rect(topLeftX: minX, topLeftY: y, width: width, height: maxY - y),
+        )
+    }
 }
