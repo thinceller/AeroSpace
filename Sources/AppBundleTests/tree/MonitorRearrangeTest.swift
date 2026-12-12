@@ -32,6 +32,10 @@ struct MonitorRearrangeTest {
 
         monitorSplits[Point(x: 0, y: 0)] = MonitorSplit(orientation: .horizontal, ratio: 0.6)
         rearrangeMonitorsAfterSplitChange()
+        assertEquals(
+            Set(Monitor.all.map { [$0.info.rect.topLeftX, $0.info.rect.topLeftY, $0.info.rect.width, $0.info.rect.height] }),
+            [[0, 0, 1152, 1080], [1152, 0, 768, 1080]],
+        )
         let second = globalSortedMonitorInfos[1]
         assertEquals(second.rect.topLeftX, 1152)
         assertTrue(second.visibleWorkspace === before)
