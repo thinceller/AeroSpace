@@ -779,6 +779,48 @@ The first matching pattern will be used
 
 xref:commands.adoc#move-workspace-to-monitor[move-workspace-to-monitor] command has no effect for workspaces that have monitor assignment
 
+[#virtual-monitors]
+=== Virtual monitors
+
+xref:commands.adoc#split-monitor[split-monitor] splits the focused display into two virtual monitors, left | right (`horizontal`) or top / bottom (`vertical`), so that it shows two workspaces at once.
+The visible workspace stays in the first region, the second region shows an empty workspace.
+
+Example: the display shows workspace A. `workspace B`, then `split-monitor horizontal` puts B on the left.
+`move-workspace-to-monitor right` moves B to the right and A reappears on the left.
+`workspace C`, then `move-workspace-to-monitor right` leaves A on the left and C on the right.
+From then on, `workspace B` and `workspace C` appear in the right region, because workspaces remember their monitor.
+
+[source,toml]
+----
+[mode.main.binding]
+    alt-shift-s = 'split-monitor horizontal'
+    alt-shift-u = 'split-monitor off'
+    alt-comma = 'focus-monitor left'
+    alt-period = 'focus-monitor right'
+    alt-shift-tab = 'move-workspace-to-monitor --wrap-around next'
+----
+
+Virtual monitors are ordinary monitors.
+xref:commands.adoc#list-monitors[list-monitors] shows them as `<name> [1]` and `<name> [2]`, sequence numbers count them from left to right, then from top to bottom,
+and every monitor command and per-monitor setting addresses them. Consequences:
+
+* Splitting a display renumbers the monitors after it
+* `main` is the first region of the main display
+* A name pattern matches the first region it finds, so per-monitor gaps written for `main` or for a display name apply to region `[1]` only, and regexes anchored at the end of the name (`$`) no longer match
+* Both regions report the same `monitor-appkit-nsscreen-screens-id`
+* Outer gaps apply to each region, so the gap at the boundary between the regions is doubled
+
+`secondary` is the exception: it still means the non-main physical display when exactly two displays are connected.
+
+As everywhere in AeroSpace, an empty invisible workspace that is not listed in `persistent-workspaces` is garbage collected, so it forgets which region it was moved to.
+A workspace with windows, or a persistent one, keeps its region.
+
+Limitations:
+
+* Split state is not persisted across AeroSpace restarts
+* macOS native fullscreen covers the whole display, not a region
+* A split is tied to the position of the display. If the main display changes (lid closed, another display set as main), the split applies to whichever display is now at that position
+
 == Dialog heuristics
 
 * Apple provides accessibility API for apps to let others know which of their windows are dialogs
