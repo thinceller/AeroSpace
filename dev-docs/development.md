@@ -37,6 +37,14 @@ nix develop --command ./build-release.sh
 nix develop --command ./install-from-sources.sh
 ```
 
+`install-from-sources.sh` installs through Homebrew. To install without it, use `install-without-brew.sh`.
+It builds the release, replaces `/Applications/AeroSpace.app`, and copies the CLI, man pages and shell completions under `~/.local` (change it with `--prefix`):
+Make sure `~/.local/bin` is on your `PATH`. zsh users also need `~/.local/share/zsh/site-functions` in `fpath`.
+
+```
+nix develop --command ./install-without-brew.sh
+```
+
 ## 2. Create codesign certificate
 
 If you want to run AeroSpace as App Bundle (AeroSpace.app) you need to create self-signed certificate that will be used to codesign AeroSpace.
