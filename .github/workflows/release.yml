@@ -1,0 +1,82 @@
+name: release
+
+# Builds a signed AeroSpace.zip for every commit on main and publishes it as the GitHub Release `build-<commit sha>`.
+# thinceller/dotfiles downloads the release of the commit pinned in its flake.lock.
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.sha }}
+
+permissions:
+  contents: write
+
+jobs:
+  # A re-run or dispatch for an already released commit would spend a full build only to fail at `gh release create`
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      released: ${{ steps.check.outputs.released }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "build-$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  release:
+    needs: check
+    if: needs.check.outputs.released != 'true'
+    runs-on: macos-26
+    env:
+      AEROSPACE_VERBOSE_BUILD: 1
+      CODESIGN_IDENTITY: aerospace-ci-codesign
+    steps:
+      # Plain git instead of actions/checkout so that this fork-only workflow doesn't need an entry in actions.lock,
+      # which upstream rewrites and would make every upstream sync conflict
+      - name: Checkout
+        run: |
+          git init -q .
+          git fetch -q --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - run: ./.github/gh-actions-runner-xcode-select.sh
+      - run: brew install bash fish
+      - run: HOMEBREW_DISABLE_LOAD_FORMULA=1 brew update # Needed for swiftly :(
+      - run: brew install swiftly
+      - run: swiftly init --skip-install --assume-yes --verbose && swiftly install
+      - name: Import codesign certificate
+        env:
+          CODESIGN_P12_BASE64: ${{ secrets.CODESIGN_P12_BASE64 }}
+          CODESIGN_P12_PASSWORD: ${{ secrets.CODESIGN_P12_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/codesign.keychain-db"
+          keychain_password="$(uuidgen)"
+          echo "$CODESIGN_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/codesign.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/codesign.p12" -k "$keychain" -P "$CODESIGN_P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/codesign.p12"
+      - run: ./build-release.sh --codesign-identity "$CODESIGN_IDENTITY"
+      - run: cat ./.release/build-cli.log
+        if: ${{ always() }}
+      - run: cat ./.release/build-app.log
+        if: ${{ always() }}
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp .release/AeroSpace-v*.zip "$RUNNER_TEMP/AeroSpace.zip"
+          gh release create "build-$GITHUB_SHA" "$RUNNER_TEMP/AeroSpace.zip" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "build $(git rev-parse --short HEAD)" \
+            --notes "Built from $GITHUB_SHA" \
+            --prerelease
