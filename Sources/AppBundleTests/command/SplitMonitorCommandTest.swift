@@ -20,9 +20,9 @@ struct SplitMonitorCommandTest {
     }
 
     @Test func testTargetWorkflow() async {
-        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
-        TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
-        TestWindow.new(id: 3, parent: Workspace.get(byName: "c").rootTilingContainer)
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 2, parent: Workspace.getOrCreate(byName: "b").rootTilingContainer)
+        TestWindow.new(id: 3, parent: Workspace.getOrCreate(byName: "c").rootTilingContainer)
         assertEquals(await run("workspace a"), 0)
         assertEquals(await run("workspace b"), 0)
 
@@ -45,22 +45,22 @@ struct SplitMonitorCommandTest {
         assertEquals(await run("move-workspace-to-monitor right"), 0)
         assertEquals(visibleName(at: Point(x: 960, y: 0)), "c")
         assertEquals(visibleName(at: Point(x: 0, y: 0)), "a")
-        assertFalse(Workspace.get(byName: "b").isVisible)
-        assertEquals(Workspace.get(byName: "b").workspaceMonitorInfo.rect.topLeftCorner, Point(x: 960, y: 0))
+        assertFalse(Workspace.getOrCreate(byName: "b").isVisible)
+        assertEquals(Workspace.getOrCreate(byName: "b").workspaceMonitorInfo.rect.topLeftCorner, Point(x: 960, y: 0))
 
         assertEquals(await run("split-monitor off"), 0)
         assertEquals(globalUnsortedMonitorInfos.count, 1)
-        assertTrue(Workspace.get(byName: "c").isVisible)
-        assertFalse(Workspace.get(byName: "a").isVisible)
-        assertFalse(Workspace.get(byName: "b").isVisible)
+        assertTrue(Workspace.getOrCreate(byName: "c").isVisible)
+        assertFalse(Workspace.getOrCreate(byName: "a").isVisible)
+        assertFalse(Workspace.getOrCreate(byName: "b").isVisible)
         for name in ["a", "b", "c"] {
-            assertEquals(Workspace.get(byName: name).workspaceMonitorInfo.rect.topLeftCorner, Point(x: 0, y: 0))
+            assertEquals(Workspace.getOrCreate(byName: name).workspaceMonitorInfo.rect.topLeftCorner, Point(x: 0, y: 0))
         }
     }
 
     @Test func testOrientationChangeKeepsRatio() async {
-        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
-        TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 2, parent: Workspace.getOrCreate(byName: "b").rootTilingContainer)
         assertEquals(await run("workspace a"), 0)
         assertEquals(await run("workspace b"), 0)
         assertEquals(await run("split-monitor --ratio 70 horizontal"), 0)
@@ -71,8 +71,8 @@ struct SplitMonitorCommandTest {
 
         assertEquals(await run("split-monitor vertical"), 0)
         assertEquals(monitorSplits[Point(x: 0, y: 0)], MonitorSplit(orientation: .vertical, ratio: 0.7))
-        assertTrue(Workspace.get(byName: "a").isVisible)
-        assertTrue(Workspace.get(byName: "b").isVisible)
+        assertTrue(Workspace.getOrCreate(byName: "a").isVisible)
+        assertTrue(Workspace.getOrCreate(byName: "b").isVisible)
         assertEquals(globalFocus.workspace.name, "b")
     }
 
@@ -85,8 +85,8 @@ struct SplitMonitorCommandTest {
     }
 
     @Test func testOffFromFirstRegion() async {
-        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
-        TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 2, parent: Workspace.getOrCreate(byName: "b").rootTilingContainer)
         assertEquals(await run("workspace b"), 0)
         assertEquals(await run("split-monitor horizontal"), 0)
         assertEquals(await run("move-workspace-to-monitor right"), 0)
@@ -97,15 +97,15 @@ struct SplitMonitorCommandTest {
 
         assertEquals(await run("split-monitor off"), 0)
         assertEquals(globalUnsortedMonitorInfos.count, 1)
-        assertTrue(Workspace.get(byName: "a").isVisible)
+        assertTrue(Workspace.getOrCreate(byName: "a").isVisible)
         assertEquals(globalFocus.workspace.name, "a")
-        assertFalse(Workspace.get(byName: "b").isVisible)
-        assertEquals(Workspace.get(byName: "b").workspaceMonitorInfo.rect.topLeftCorner, Point(x: 0, y: 0))
+        assertFalse(Workspace.getOrCreate(byName: "b").isVisible)
+        assertEquals(Workspace.getOrCreate(byName: "b").workspaceMonitorInfo.rect.topLeftCorner, Point(x: 0, y: 0))
     }
 
     @Test func testForceAssignmentToNewRegionKeepsFocusedWorkspaceVisible() async {
         config.workspaceToMonitorForceAssignment = ["9": [.sequenceNumber(2), .sequenceNumber(1)]]
-        TestWindow.new(id: 1, parent: Workspace.get(byName: "9").rootTilingContainer)
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "9").rootTilingContainer)
         assertEquals(await run("workspace 9"), 0)
 
         assertEquals(await run("split-monitor horizontal"), 0)
