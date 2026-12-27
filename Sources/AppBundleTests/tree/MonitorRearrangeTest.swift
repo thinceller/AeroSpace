@@ -16,7 +16,7 @@ struct MonitorRearrangeTest {
         monitorSplits[Point(x: 1920, y: 0)] = MonitorSplit(orientation: .horizontal, ratio: 0.5)
         rearrangeMonitorsAfterSplitChange()
         let region = globalSortedMonitorInfos.first { $0.rect.topLeftCorner == Point(x: 2880, y: 0) }.orDie()
-        let x = Workspace.get(byName: "x")
+        let x = Workspace.getOrCreate(byName: "x")
         assertTrue(region.bindWorkspace(x))
         assertEquals(x.workspaceMonitorInfo.rect.topLeftCorner, Point(x: 2880, y: 0))
 
