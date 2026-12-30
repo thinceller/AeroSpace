@@ -789,12 +789,15 @@ Example: the display shows workspace A. `workspace B`, then `split-monitor horiz
 `move-workspace-to-monitor right` moves B to the right and A reappears on the left.
 `workspace C`, then `move-workspace-to-monitor right` leaves A on the left and C on the right.
 From then on, `workspace B` and `workspace C` appear in the right region, because workspaces remember their monitor.
+xref:commands.adoc#resize-monitor[resize-monitor] moves the boundary between the two regions by resizing the focused one.
 
 [source,toml]
 ----
 [mode.main.binding]
     alt-shift-s = 'split-monitor horizontal'
     alt-shift-u = 'split-monitor off'
+    alt-ctrl-minus = 'resize-monitor -50'
+    alt-ctrl-equal = 'resize-monitor +50'
     alt-comma = 'focus-monitor left'
     alt-period = 'focus-monitor right'
     alt-shift-tab = 'move-workspace-to-monitor --wrap-around next'

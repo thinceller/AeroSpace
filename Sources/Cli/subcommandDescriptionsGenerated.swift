@@ -34,6 +34,7 @@ let subcommandDescriptions = [
     ["  move", "Move the focused window in the given direction"],
     ["  quit-server", "Quit AeroSpace.app"],
     ["  reload-config", "Reload currently active config"],
+    ["  resize-monitor", "Resize the focused virtual monitor"],
     ["  resize", "Resize the focused window"],
     ["  run-callback", "Run AeroSpace config callbacks on demand"],
     ["  split-monitor", "Split the focused monitor into two virtual monitors"],
