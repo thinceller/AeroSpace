@@ -37,6 +37,7 @@ public enum CmdKind: String, CaseIterable, Equatable, Sendable {
     case quitServer = "quit-server"
     case reloadConfig = "reload-config"
     case resize
+    case resizeMonitor = "resize-monitor"
     case runCallback = "run-callback"
     case split
     case splitMonitor = "split-monitor"
@@ -130,6 +131,8 @@ func initSubcommands() -> [String: any SubCommandParserProtocol] {
                 result[kind.rawValue] = SubCommandParser(ReloadConfigCmdArgs.init)
             case .resize:
                 result[kind.rawValue] = SubCommandParser(parseResizeCmdArgs)
+            case .resizeMonitor:
+                result[kind.rawValue] = SubCommandParser(parseResizeMonitorCmdArgs)
             case .runCallback:
                 result[kind.rawValue] = SubCommandParser(parseRunCallbackCmdArgs)
             case .split:

@@ -140,6 +140,9 @@ let quit_server_help_generated = """
 let reload_config_help_generated = """
     USAGE: reload-config [-h|--help] [--no-gui] [--dry-run] [--warnings-as-errors]
     """
+let resize_monitor_help_generated = """
+    USAGE: resize-monitor [-h|--help] [--fail-if-noop] [+|-]<number>
+    """
 let resize_help_generated = """
     USAGE: resize [-h|--help] [--window-id <window-id>] (smart|smart-opposite|width|height) [+|-]<number>
     """

@@ -1,0 +1,43 @@
+= aerospace-resize-monitor(1)
+include::util/man-attributes.adoc[]
+:manname: aerospace-resize-monitor
+// tag::purpose[]
+:manpurpose: Resize the focused virtual monitor
+// end::purpose[]
+
+// =========================================================== Synopsis
+== Synopsis
+[verse]
+// tag::synopsis[]
+aerospace resize-monitor [-h|--help] [--fail-if-noop] [+|-]<number>
+
+// end::synopsis[]
+
+// =========================================================== Description
+== Description
+
+// tag::body[]
+{manpurpose}.
+The other virtual monitor of the same display takes the remaining space.
+
+The command changes the width if the display is split with `split-monitor horizontal`, and the height if it is split with `split-monitor vertical`.
+It fails if the focused monitor isn't split.
+
+The argument controls how much the size changes, in the same units as in `resize`
+
+* If the `<number>` is prefixed with `+` then the size is increased
+* If the `<number>` is prefixed with `-` then the size is decreased
+* If the `<number>` is prefixed with neither `+` nor `-` then the command changes the absolute value of the size
+
+Each virtual monitor keeps at least 10 percent of the display. Sizes outside of that range are clamped.
+
+// =========================================================== Options
+include::util/conditional-options-header.adoc[]
+
+-h, --help:: Print help
+--fail-if-noop:: Exit with non-zero exit code if the size doesn't change.
+
+// end::body[]
+
+// =========================================================== Footer
+include::util/man-footer.adoc[]

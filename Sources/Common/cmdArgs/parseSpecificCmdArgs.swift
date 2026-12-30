@@ -91,5 +91,5 @@ extension ArgParserProtocol where Root: Withable {
 
 private func isResizeNegativeUnitsArg(_ raw: any CmdArgs, arg: String) -> Bool {
     var iter = arg.makeIterator()
-    return raw is ResizeCmdArgs && iter.next() == "-" && iter.next()?.isNumber == true
+    return (raw is ResizeCmdArgs || raw is ResizeMonitorCmdArgs) && iter.next() == "-" && iter.next()?.isNumber == true
 }
